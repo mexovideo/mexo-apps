@@ -148,11 +148,11 @@ jobs:
           export JAVA_HOME=$JAVA_HOME_17_X64;export PATH=$JAVA_HOME/bin:$PATH;java -version;curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle.zip
           keytool -genkeypair -keystore release.jks -alias mexo -keyalg RSA -keysize 2048 -validity 10000 -storepass mexostable -keypass mexostable -dname "CN=MEXO VIDEO, O=MEXO VIDEO, C=BD" >/dev/null 2>&1
           mkdir -p dist
-          build_one(){ key=$1; out=$2; cd proj-$key; if ! ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key.log 2>&1; then echo "BUILD FAILED $key - retrying without ad helpers"; tail -60 ../build-$key.log; find app/src/main/java -name '*Helper.java' -delete; python3 - <<'PY'
+          build_one(){ key=$1; out=$2; cd proj-$key; if ! ../gradle-8.7/bin/gradle assembleRelease > ../build-$key.log 2>&1; then echo "BUILD FAILED $key - retrying without ad helpers"; tail -60 ../build-$key.log; find app/src/main/java -name '*Helper.java' -delete; python3 - <<'PY'
           import re
           s=open('app/build.gradle').read();s=s;open('app/build.gradle','w').write(s)
           PY
-          ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key-2.log 2>&1 || { tail -80 ../build-$key-2.log; exit 1; }; fi; cd ..; cp proj-$key/app/build/outputs/apk/release/app-release-unsigned.apk dist/$out; }
+          ../gradle-8.7/bin/gradle assembleRelease > ../build-$key-2.log 2>&1 || { tail -80 ../build-$key-2.log; exit 1; }; fi; cd ..; cp proj-$key/app/build/outputs/apk/release/app-release-unsigned.apk dist/$out; }
           build_one mexo MEXO-VIDEO-stable.apk
           build_one messenger Mexo-Messenger-stable.apk
           build_one earn Mexo-Earn-Video-stable.apk
