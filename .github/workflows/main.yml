@@ -1,0 +1,37 @@
+name: inspect-live-app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/main.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download live files
+        run: |
+          curl -fsSL -o MEXO-VIDEO.apk https://mexo-video.web.app/MEXO-VIDEO.apk
+          curl -fsSL -o index.html https://mexo-video.web.app/
+          ls -l MEXO-VIDEO.apk index.html
+          sha256sum MEXO-VIDEO.apk index.html
+      - name: APK info
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          echo "aapt2=$AAPT"
+          $AAPT dump badging MEXO-VIDEO.apk | head -30
+          unzip -l MEXO-VIDEO.apk | head -80
+      - name: Web code checks
+        run: |
+          echo '--- title/scripts ---'
+          grep -oE '<title>[^<]*</title>|<script[^>]*src="[^"]*"' index.html | head -40
+          echo '--- load-exhausted context ---'
+          grep -oE '.{300}load-exhausted.{300}' index.html | head -5
+          echo '--- ReferenceError context ---'
+          grep -oE '.{200}ReferenceError.{200}' index.html | head -5
+          echo '--- version strings ---'
+          grep -oE 'version[^<]{0,60}|1\.[0-9]+' index.html | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-files
+          path: |
+            index.html
+            MEXO-VIDEO.apk
