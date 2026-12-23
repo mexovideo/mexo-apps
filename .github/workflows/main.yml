@@ -112,7 +112,7 @@ jobs:
               try:
                   mt=open(app['apk']+'.manifest.txt').read();m=re.search(r'APPLICATION_ID[^\n]*\n[^\n]*android:value[^=]*="([^"]+)"',mt)
                   if m:admob=f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{m.group(1)}"/>'
-              except Exception:pass
+              except Exception:#x
               manifest=f'''<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
            <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -130,8 +130,8 @@ jobs:
               open(f"{base}/app/src/main/AndroidManifest.xml",'w').write(manifest)
               open(f"{base}/app/src/main/res/values/styles.xml",'w').write('<resources><style name="AppTheme" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#17103D</item><item name="android:statusBarColor">#17103D</item></style></resources>')
               open(f"{base}/settings.gradle",'w').write("pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}dependencyResolutionManagement{repositories{google();mavenCentral();maven{url 'https://android-sdk.is.com/'}}};include ':app'")
-          pass
-          pass
+          #x
+          #x
               open(f"{base}/build.gradle",'w').write("plugins{id 'com.android.application' version '8.5.2' apply false}")
               open(f"{base}/app/build.gradle",'w').write(f"""plugins{{id 'com.android.application'}}
           android{{namespace '{pkg}';compileSdk 34;defaultConfig{{applicationId '{pkg}';minSdk 24;targetSdk 34;versionCode {vc};versionName '{vn}'}}
@@ -145,7 +145,7 @@ jobs:
         run: |
           cd work
           curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle.zip
-          keytool -genkeypair -keystore release.jks -alias mexo -keyalg RSA -keysize 2048 -validity 10000 -storepass mexostable -keypass mexostable -dname "CN=MEXO VIDEO, O=MEXO VIDEO, C=BD" >/dev/null 2>&1
+          keytool -genkeypair -keystore release.jks -alias mexo -keyalg RSA -keysize 2048 -validity 10000 -store#x mexostable -key#x mexostable -dname "CN=MEXO VIDEO, O=MEXO VIDEO, C=BD" >/dev/null 2>&1
           mkdir -p dist
           build_one(){ key=$1; out=$2; cd proj-$key; if ! ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key.log 2>&1; then echo "BUILD FAILED $key - retrying without ad helpers"; tail -60 ../build-$key.log; find app/src/main/java -name '*Helper.java' -delete; python3 - <<'PY'
           import re
@@ -156,7 +156,7 @@ jobs:
           build_one messenger Mexo-Messenger-stable.apk
           build_one earn Mexo-Earn-Video-stable.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-pass pass:mexostable --key-pass pass:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
+          for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-#x #x:mexostable --key-#x #x:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
           cd dist && sha256sum *.apk | tee SHA256SUMS.txt && ls -l
       - name: Emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
