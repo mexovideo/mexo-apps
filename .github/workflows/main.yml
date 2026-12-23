@@ -120,13 +120,7 @@ jobs:
              <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             </activity>
            </application></manifest>''';open(f"{base}/app/src/main/AndroidManifest.xml",'w').write(manifest);open(f"{base}/app/src/main/res/values/styles.xml",'w').write('<resources><style name="AppTheme" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#17103D</item><item name="android:statusBarColor">#17103D</item></style></resources>');open(f"{base}/settings.gradle",'w').write("pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}};dependencyResolutionManagement{repositories{google();mavenCentral();maven{url 'https://android-sdk.is.com/'}}};include ':app'")
-          #x
-          #x;open(f"{base}/gradle.properties",'w').write('android.useAndroidX=true');open(f"{base}/build.gradle",'w').write("plugins{id 'com.android.application' version '8.5.2' apply false}");open(f"{base}/app/build.gradle",'w').write(f"""plugins{{id 'com.android.application'}}
-          android{{namespace '{pkg}';compileSdk 34;defaultConfig{{applicationId '{pkg}';minSdk 24;targetSdk 34;versionCode {vc};versionName '{vn}'}}
-           buildTypes{{release{{minifyEnabled false}}}}
-           compileOptions{{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}}}
-          dependencies{{implementation 'com.google.android.gms:play-services-ads:23.6.0';implementation 'com.unity3d.ads:unity-ads:4.12.5';implementation 'com.startapp:inapp-sdk:4.10.1';implementation 'com.ironsource.sdk:mediationsdk:8.7.0'}}""")
-              print(app)
+          open(f"{base}/gradle.properties",'w').write('android.useAndroidX=true');open(f"{base}/build.gradle",'w').write(chr(10).join(["plugins{id 'com.android.application' version '8.5.2'}","android{namespace '"+pkg+"';compileSdk 34;defaultConfig{applicationId '"+pkg+"';minSdk 24;targetSdk 34;versionCode "+str(vc)+";versionName '"+vn+"'}","buildTypes{release{minifyEnabled false}}","compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}","dependencies{implementation 'com.google.android.gms:play-services-ads:23.6.0';implementation 'com.unity3d.ads:unity-ads:4.12.5';implementation 'com.startapp:inapp-sdk:4.10.1';implementation 'com.ironsource.sdk:mediationsdk:8.7.0'}}"]));print(app)
           PY
           python3 work/gen.py
       - name: Build and sign APKs
