@@ -39,14 +39,14 @@ jobs:
           ]
           MAIN='''package PKG;
           import android.app.Activity;import android.content.*;import android.content.pm.PackageManager;import android.graphics.Color;import android.net.Uri;import android.os.*;import android.view.*;import android.webkit.*;import android.widget.*;
-          import java.lang.reflect.*;import java.util.*;
+          import java.lang.reflect.*;import java.util.*;import com.google.android.gms.ads.*;import android.util.*;
           public class MainActivity extends Activity{
-           private WebView web;private View splash;private ValueCallback<Uri[]> fileCb;private PermissionRequest permReq;private FrameLayout root;private boolean destroyed;
+           private WebView web;private View splash;private ValueCallback<Uri[]> fileCb;private PermissionRequest permReq;private FrameLayout root;private boolean destroyed;private AdView banner;private LinearLayout bannerBox;
            protected void onCreate(Bundle b){super.onCreate(b);try{build();}catch(Throwable t){showError();}}
            private void build(){
             root=new FrameLayout(this);root.setBackgroundColor(Color.parseColor("#17103D"));
             web=new WebView(this);web.setBackgroundColor(Color.parseColor("#17103D"));
-            root.addView(web,new FrameLayout.LayoutParams(-1,-1));
+            LinearLayout col=new LinearLayout(this);col.setOrientation(1);col.addView(web,new LinearLayout.LayoutParams(-1,0,1));bannerBox=new LinearLayout(this);bannerBox.setOrientation(1);bannerBox.setGravity(17);bannerBox.setVisibility(View.GONE);col.addView(bannerBox,new LinearLayout.LayoutParams(-1,-2));root.addView(col,new FrameLayout.LayoutParams(-1,-1));
             LinearLayout s=new LinearLayout(this);s.setOrientation(1);s.setGravity(17);s.setBackgroundColor(Color.parseColor("#17103D"));
             TextView t=new TextView(this);t.setText("LABEL");t.setTextColor(-1);t.setTextSize(24);t.setGravity(17);s.addView(t);
             ProgressBar p=new ProgressBar(this);s.addView(p);
@@ -68,7 +68,7 @@ jobs:
              public void onPermissionRequest(final PermissionRequest r){permReq=r;List<String> need=new ArrayList<>();for(String res:r.getResources()){if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)&&checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)need.add(android.Manifest.permission.CAMERA);if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)need.add(android.Manifest.permission.RECORD_AUDIO);}if(need.isEmpty()){r.grant(r.getResources());}else{requestPermissions(need.toArray(new String[0]),1002);}}
             });
             web.setDownloadListener((u,ua,cd,mime,len)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Throwable ignored){}});
-            initAdsSafely();
+            initAdsSafely();initBannerSafely();
             web.loadUrl("URL");
             new Handler(Looper.getMainLooper()).postDelayed(this::hideSplash,12000);
            }
@@ -76,16 +76,16 @@ jobs:
             String[][] helpers={{"UnityAdsHelper","UnityAdsBridge"},{"StartIoHelper","StartIoBridge"},{"LevelPlayHelper","LevelPlayBridge"},{"AdMobHelper","AdMobBridge"}};
             for(String[] h:helpers){try{Class<?> c=Class.forName("PKG."+h[0]);Object o=c.getConstructor(Activity.class,FrameLayout.class,WebView.class).newInstance(this,root,web);Object bridge=c.getMethod("bridge").invoke(o);if(bridge!=null)web.addJavascriptInterface(bridge,h[1]);new Handler(Looper.getMainLooper()).postDelayed(()->{try{c.getMethod("start").invoke(o);}catch(Throwable ignored){}},3000);}catch(Throwable ignored){}}
            }
-           private void hideSplash(){try{if(splash!=null){splash.setVisibility(View.GONE);}}catch(Throwable ignored){}}
+           private void initBannerSafely(){if(!"MEXO VIDEO".equals("LABEL"))return;new Thread(()->{boolean on=true;try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://firestore.googleapis.com/v1/projects/mexo-video/databases/(default)/documents/ad_config301/config").openConnection();c.setConnectTimeout(4000);c.setReadTimeout(4000);String s=new String(c.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);if(s.replace(" ","").contains("\"bannerEnabled\":{\"booleanValue\":false}"))on=false;}catch(Throwable t){Log.e("MexoBanner","admin config check failed",t);}if(!on){Log.i("MexoBanner","banner off by admin");return;}runOnUiThread(()->{try{MobileAds.initialize(this,s->{});banner=new AdView(this);banner.setAdUnitId("ca-app-pub-3940256099942544/9214589741");int w=(int)(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this,w));banner.setAdListener(new AdListener(){public void onAdLoaded(){bannerBox.setVisibility(View.VISIBLE);Log.i("MexoBanner","banner loaded");}public void onAdFailedToLoad(LoadAdError e){Log.e("MexoBanner","banner failed: "+e.getCode()+" "+e.getMessage());bannerBox.setVisibility(View.GONE);}});bannerBox.addView(banner);banner.loadAd(new AdRequest.Builder().build());}catch(Throwable t){Log.e("MexoBanner","banner init failed",t);}});}).start();}private void hideSplash(){try{if(splash!=null){splash.setVisibility(View.GONE);}}catch(Throwable ignored){}}
            private void retryLater(){new Handler(Looper.getMainLooper()).postDelayed(()->{try{if(web!=null&&!destroyed)web.reload();}catch(Throwable ignored){}},4000);}
            private void showError(){try{TextView t=new TextView(this);t.setText("LABEL - please reopen the app");t.setTextColor(-1);t.setGravity(17);setContentView(t);}catch(Throwable ignored){}}
            protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==1001&&fileCb!=null){fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res,data));fileCb=null;}}
            public void onRequestPermissionsResult(int req,String[] perms,int[] grants){super.onRequestPermissionsResult(req,perms,grants);if(req==1002&&permReq!=null){boolean ok=true;for(int g:grants)if(g!=PackageManager.PERMISSION_GRANTED)ok=false;if(ok)permReq.grant(permReq.getResources());else permReq.deny();permReq=null;}}
            public void onBackPressed(){try{if(web!=null&&web.canGoBack()){web.goBack();return;}}catch(Throwable ignored){}super.onBackPressed();}
-           protected void onPause(){try{if(web!=null)web.onPause();}catch(Throwable ignored){}super.onPause();}
-           protected void onResume(){super.onResume();try{if(web!=null)web.onResume();}catch(Throwable ignored){}}
+           protected void onPause(){try{if(banner!=null)banner.pause();if(web!=null)web.onPause();}catch(Throwable ignored){}super.onPause();}
+           protected void onResume(){super.onResume();try{if(banner!=null)banner.resume();if(web!=null)web.onResume();}catch(Throwable ignored){}}
            public void onTrimMemory(int level){super.onTrimMemory(level);try{if(web!=null&&level>=TRIM_MEMORY_MODERATE)web.clearCache(false);}catch(Throwable ignored){}}
-           protected void onDestroy(){destroyed=true;try{if(web!=null){root.removeView(web);web.destroy();web=null;}}catch(Throwable ignored){}super.onDestroy();}
+           protected void onDestroy(){destroyed=true;try{if(banner!=null){banner.destroy();banner=null;}if(web!=null){root.removeView(web);web.destroy();web=null;}}catch(Throwable ignored){}super.onDestroy();}
           }
           '''
           for app in apps:
@@ -145,18 +145,18 @@ jobs:
         run: |
           cd work
           curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle.zip
-          keytool -genkeypair -keystore release.jks -alias mexo -keyalg RSA -keysize 2048 -validity 10000 -store#x mexostable -key#x mexostable -dname "CN=MEXO VIDEO, O=MEXO VIDEO, C=BD" >/dev/null 2>&1
+          keytool -genkeypair -keystore release.jks -alias mexo -keyalg RSA -keysize 2048 -validity 10000 -storepass mexostable -keypass mexostable -dname "CN=MEXO VIDEO, O=MEXO VIDEO, C=BD" >/dev/null 2>&1
           mkdir -p dist
           build_one(){ key=$1; out=$2; cd proj-$key; if ! ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key.log 2>&1; then echo "BUILD FAILED $key - retrying without ad helpers"; tail -60 ../build-$key.log; find app/src/main/java -name '*Helper.java' -delete; python3 - <<'PY'
           import re
-          s=open('app/build.gradle').read();s=re.sub(r"dependencies\{[^}]*\}","dependencies{}",s);open('app/build.gradle','w').write(s)
+          s=open('app/build.gradle').read();s=s;open('app/build.gradle','w').write(s)
           PY
           ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key-2.log 2>&1 || { tail -80 ../build-$key-2.log; exit 1; }; fi; cd ..; cp proj-$key/app/build/outputs/apk/release/app-release-unsigned.apk dist/$out; }
           build_one mexo MEXO-VIDEO-stable.apk
           build_one messenger Mexo-Messenger-stable.apk
           build_one earn Mexo-Earn-Video-stable.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-#x #x:mexostable --key-#x #x:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
+          for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-pass #x:mexostable --key-pass #x:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
           cd dist && sha256sum *.apk | tee SHA256SUMS.txt && ls -l
       - name: Emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
