@@ -107,10 +107,7 @@ jobs:
               # icon
               z=zipfile.ZipFile(app['apk']);icons=[n for n in z.namelist() if 'ic_launcher' in n and n.endswith('.png')];data=z.read(sorted(icons)[-1]) if icons else __import__('base64').b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');[(os.makedirs(f"{base}/app/src/main/res/mipmap-{dd}",exist_ok=True),open(f"{base}/app/src/main/res/mipmap-{dd}/ic_launcher.png",'wb').write(data),open(f"{base}/app/src/main/res/mipmap-{dd}/ic_launcher_round.png",'wb').write(data)) for dd in ['mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi']]
           admob='<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="'+app['admob']+'"/>'
-              try:
-                  mt=open(app['apk']+'.manifest.txt').read();m=re.search(r'APPLICATION_ID[^\n]*\n[^\n]*android:value[^=]*="([^"]+)"',mt)
-                  if False:admob=f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{m.group(1)}"/>'
-              except Exception:pass
+              mt=''
               manifest=f'''<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
            <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
