@@ -70,7 +70,7 @@ jobs:
             });
             web.setDownloadListener((u,ua,cd,mime,len)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Throwable ignored){}});
             initAdsSafely();initBannerSafely();
-            web.loadUrl("URL");
+            web.loadUrl("APPURL");
             new Handler(Looper.getMainLooper()).postDelayed(this::hideSplash,12000);
            }
            private void initAdsSafely(){
@@ -96,7 +96,7 @@ jobs:
               base=f"work/proj-{app['key']}"
               src=f"{base}/app/src/main/java/{pkg.replace('.','/')}"
               os.makedirs(src,exist_ok=True);os.makedirs(f"{base}/app/src/main/res/values",exist_ok=True);os.makedirs(f"{base}/app/src/main/res/mipmap-xxxhdpi",exist_ok=True)
-              open(f"{src}/MainActivity.java","w").write(MAIN.replace('PKG',pkg).replace('LABEL',app['label']).replace('URL',app['url']))
+              open(f"{src}/MainActivity.java","w").write(MAIN.replace('PKG',pkg).replace('LABEL',app['label']).replace('APPURL',app['url']))
               # copy ad helpers if present (exclude MainActivity/R)
               for root,dirs,files in os.walk(app['dec']):
                   for f in files:
