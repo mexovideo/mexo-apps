@@ -34,9 +34,9 @@ jobs:
               m=re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",out)
               return m.groups() if m else (None,None,None)
           apps=[
-           dict(key='mexo',apk='work/mexo.apk',dec='work/dec-mexo',label='MEXO VIDEO',url='https://mexo-video.web.app/?v=306',out='MEXO-VIDEO-stable.apk'),
-           dict(key='messenger',apk='work/messenger.apk',dec='work/dec-msg',label='Mexo Messenger',url='https://global-voice-sohraf.web.app/?v=306',out='Mexo-Messenger-stable.apk'),
-           dict(key='earn',apk='work/mexo.apk',dec='work/dec-mexo',label='Mexo Earn Video',url='https://mexo-video.web.app/?earn=1&v=306',out='Mexo-Earn-Video-stable.apk',pkg='com.sohraf.mexoearnvideo',vc=1,vn='1.0'),
+           dict(key='mexo',apk='work/mexo.apk',dec='work/dec-mexo',label='MEXO VIDEO',admob='ca-app-pub-8716859677010704~2110769267',banner='ca-app-pub-3940256099942544/9214589741',inter='',reward='',url='https://mexo-video.web.app/?v=306',out='MEXO-VIDEO-stable.apk'),
+           dict(key='messenger',apk='work/messenger.apk',dec='work/dec-msg',label='Mexo Messenger',admob='ca-app-pub-8716859677010704~3148518769',banner='ca-app-pub-3940256099942544/9214589741',inter='',reward='',url='https://global-voice-sohraf.web.app/?v=306',out='Mexo-Messenger-stable.apk'),
+           dict(key='earn',apk='work/mexo.apk',dec='work/dec-mexo',label='Mexo Earn Video',admob='ca-app-pub-8716859677010704~2750941243',banner='ca-app-pub-8716859677010704/6167442079',inter='ca-app-pub-8716859677010704/6195362239',reward='ca-app-pub-8716859677010704/9056187659',url='https://mexo-video.web.app/?earn=1&v=306',out='Mexo-Earn-Video-stable.apk',pkg='com.sohraf.mexoearnvideo',vc=1,vn='1.0'),
           ]
           MAIN='''package PKG;
           import android.app.Activity;import android.content.*;import android.content.pm.PackageManager;import android.graphics.Color;import android.net.Uri;import android.os.*;import android.view.*;import android.webkit.*;import android.widget.*;
@@ -77,7 +77,7 @@ jobs:
             String[][] helpers={{"UnityAdsHelper","UnityAdsBridge"},{"StartIoHelper","StartIoBridge"},{"LevelPlayHelper","LevelPlayBridge"},{"AdMobHelper","AdMobBridge"}};
             for(String[] h:helpers){try{Class<?> c=Class.forName("PKG."+h[0]);Object o=c.getConstructor(Activity.class,FrameLayout.class,WebView.class).newInstance(this,root,web);Object bridge=c.getMethod("bridge").invoke(o);if(bridge!=null)web.addJavascriptInterface(bridge,h[1]);new Handler(Looper.getMainLooper()).postDelayed(()->{try{c.getMethod("start").invoke(o);}catch(Throwable ignored){}},3000);}catch(Throwable ignored){}}
            }
-           private void initBannerSafely(){new Thread(()->{boolean on=true;try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://firestore.googleapis.com/v1/projects/mexo-video/databases/(default)/documents/ad_config301/config").openConnection();c.setConnectTimeout(4000);c.setReadTimeout(4000);String s=new String(c.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);if(s.contains("booleanValue")&&s.contains("false"))on=false;}catch(Throwable t){Log.e("MexoBanner","admin config check failed",t);}if(!on){Log.i("MexoBanner","banner off by admin");return;}runOnUiThread(()->{try{MobileAds.initialize(this,s->{});banner=new AdView(this);banner.setAdUnitId("ca-app-pub-3940256099942544/9214589741");int w=(int)(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this,w));banner.setAdListener(new AdListener(){public void onAdLoaded(){bannerBox.setVisibility(View.VISIBLE);Log.i("MexoBanner","banner loaded");}public void onAdFailedToLoad(LoadAdError e){Log.e("MexoBanner","banner failed: "+e.getCode()+" "+e.getMessage());bannerBox.setVisibility(View.GONE);}});bannerBox.addView(banner);banner.loadAd(new AdRequest.Builder().build());}catch(Throwable t){Log.e("MexoBanner","banner init failed",t);}});}).start();}private void hideSplash(){try{if(splash!=null){splash.setVisibility(View.GONE);}}catch(Throwable ignored){}}
+           private void initBannerSafely(){new Thread(()->{boolean on=true;try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://firestore.googleapis.com/v1/projects/mexo-video/databases/(default)/documents/ad_config301/config").openConnection();c.setConnectTimeout(4000);c.setReadTimeout(4000);String s=new String(c.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);if(s.contains("booleanValue")&&s.contains("false"))on=false;}catch(Throwable t){Log.e("MexoBanner","admin config check failed",t);}if(!on){Log.i("MexoBanner","banner off by admin");return;}runOnUiThread(()->{try{MobileAds.initialize(this,s->{});banner=new AdView(this);banner.setAdUnitId("BANNERUNIT");int w=(int)(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this,w));banner.setAdListener(new AdListener(){public void onAdLoaded(){bannerBox.setVisibility(View.VISIBLE);Log.i("MexoBanner","banner loaded");}public void onAdFailedToLoad(LoadAdError e){Log.e("MexoBanner","banner failed: "+e.getCode()+" "+e.getMessage());bannerBox.setVisibility(View.GONE);}});bannerBox.addView(banner);banner.loadAd(new AdRequest.Builder().build());}catch(Throwable t){Log.e("MexoBanner","banner init failed",t);}});}).start();}private void hideSplash(){try{if(splash!=null){splash.setVisibility(View.GONE);}}catch(Throwable ignored){}}
            private void retryLater(){new Handler(Looper.getMainLooper()).postDelayed(()->{try{if(web!=null&&!destroyed)web.reload();}catch(Throwable ignored){}},4000);}
            private void showError(){try{TextView t=new TextView(this);t.setText("LABEL - please reopen the app");t.setTextColor(-1);t.setGravity(17);setContentView(t);}catch(Throwable ignored){}}
            protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==1001&&fileCb!=null){fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res,data));fileCb=null;}}
@@ -96,11 +96,11 @@ jobs:
               base=f"work/proj-{app['key']}"
               src=f"{base}/app/src/main/java/{pkg.replace('.','/')}"
               os.makedirs(src,exist_ok=True);os.makedirs(f"{base}/app/src/main/res/values",exist_ok=True);os.makedirs(f"{base}/app/src/main/res/mipmap-xxxhdpi",exist_ok=True)
-              open(f"{src}/MainActivity.java","w").write(MAIN.replace('PKG',pkg).replace('LABEL',app['label']).replace('APPURL',app['url']))
+              open(f"{src}/MainActivity.java","w").write(MAIN.replace('PKG',pkg).replace('LABEL',app['label']).replace('APPURL',app['url']).replace('BANNERUNIT',app['banner']).replace('INTERUNIT',app['inter']).replace('REWARDUNIT',app['reward']))
               # copy ad helpers if present (exclude MainActivity/R)
               for root,dirs,files in os.walk(app['dec']):
                   for f in files:
-                      if f.endswith('Helper.java'):
+                      if False:
                           txt=open(os.path.join(root,f),errors='ignore').read()
                           txt=re.sub(r'package [^;]+;',f'package {pkg};',txt,count=1)
                           open(f"{src}/{f}",'w').write(txt);print(app['key'],'helper',f)
@@ -109,10 +109,10 @@ jobs:
                   z=zipfile.ZipFile(app['apk']);icons=[n for n in z.namelist() if 'ic_launcher' in n and n.endswith('.png')]
                   if icons:open(f"{base}/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",'wb').write(z.read(sorted(icons)[-1]))
               except Exception as e:print('icon',e)
-              admob=''
+              admob='<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="'+app['admob']+'"/>'
               try:
                   mt=open(app['apk']+'.manifest.txt').read();m=re.search(r'APPLICATION_ID[^\n]*\n[^\n]*android:value[^=]*="([^"]+)"',mt)
-                  if m:admob=f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{m.group(1)}"/>'
+                  if False:admob=f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{m.group(1)}"/>'
               except Exception:pass
               manifest=f'''<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -122,7 +122,7 @@ jobs:
            <uses-permission android:name="android.permission.VIBRATE"/><uses-permission android:name="android.permission.WAKE_LOCK"/>
            <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
            <uses-feature android:name="android.hardware.camera" android:required="false"/><uses-feature android:name="android.hardware.microphone" android:required="false"/>
-           <application android:label="{app['label']}" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:usesCleartextTraffic="true" android:hardwareAccelerated="true" android:largeHeap="true" android:requestLegacyExternalStorage="true">
+           <application android:label="{app['label']}" android:icon="@android:drawable/sym_def_app_icon" android:theme="@style/AppTheme" android:usesCleartextTraffic="true" android:hardwareAccelerated="true" android:largeHeap="true" android:requestLegacyExternalStorage="true">
             {admob}
             <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" android:windowSoftInputMode="adjustResize">
              <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
