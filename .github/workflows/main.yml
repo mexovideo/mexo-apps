@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        
       - name: Download originals and decompile helpers
         run: |
           mkdir -p work && cd work
@@ -144,7 +145,7 @@ jobs:
       - name: Build and sign APKs
         run: |
           cd work
-          curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle.zip
+          export JAVA_HOME=$JAVA_HOME_17_X64;export PATH=$JAVA_HOME/bin:$PATH;java -version;curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle.zip
           keytool -genkeypair -keystore release.jks -alias mexo -keyalg RSA -keysize 2048 -validity 10000 -storepass mexostable -keypass mexostable -dname "CN=MEXO VIDEO, O=MEXO VIDEO, C=BD" >/dev/null 2>&1
           mkdir -p dist
           build_one(){ key=$1; out=$2; cd proj-$key; if ! ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key.log 2>&1; then echo "BUILD FAILED $key - retrying without ad helpers"; tail -60 ../build-$key.log; find app/src/main/java -name '*Helper.java' -delete; python3 - <<'PY'
@@ -156,7 +157,7 @@ jobs:
           build_one messenger Mexo-Messenger-stable.apk
           build_one earn Mexo-Earn-Video-stable.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-pass #x:mexostable --key-pass #x:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
+          for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-pass pass:mexostable --key-pass pass:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
           cd dist && sha256sum *.apk | tee SHA256SUMS.txt && ls -l
       - name: Emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
@@ -176,3 +177,4 @@ jobs:
         with:
           name: stable-apks
           path: work/dist/
+      
