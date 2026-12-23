@@ -1,4 +1,4 @@
-name: inspect-live-app
+name: inspect-three-apps
 on:
   workflow_dispatch:
   push:
@@ -7,31 +7,36 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Download live files
+      - name: Download sites and APKs
         run: |
-          curl -fsSL -o MEXO-VIDEO.apk https://mexo-video.web.app/MEXO-VIDEO.apk
-          curl -fsSL -o index.html https://mexo-video.web.app/
-          ls -l MEXO-VIDEO.apk index.html
-          sha256sum MEXO-VIDEO.apk index.html
-      - name: APK info
+          mkdir -p out && cd out
+          curl -fsSL -o mexo.html https://mexo-video.web.app/
+          curl -fsSL -o mexo.apk https://mexo-video.web.app/MEXO-VIDEO.apk
+          curl -fsSL -o messenger.html https://global-voice-sohraf.web.app/ || true
+          for u in https://global-voice-sohraf.web.app/Mexo-Messenger.apk https://mexo-video.web.app/Mexo-Messenger.apk https://mexo-video.web.app/Mexo-Earn-Video.apk https://mexo-video.web.app/MEXO-EARN-VIDEO.apk https://mexo-video.web.app/earn.apk; do echo "HEAD $u"; curl -sI "$u" | head -6; done
+          ls -l; sha256sum *
+      - name: APK badging and contents
         run: |
+          cd out
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          echo "aapt2=$AAPT"
-          $AAPT dump badging MEXO-VIDEO.apk | head -30
-          unzip -l MEXO-VIDEO.apk | head -80
-      - name: Web code checks
+          $AAPT dump badging mexo.apk | head -25
+          unzip -l mexo.apk
+      - name: Decompile APK
         run: |
-          echo '--- title/scripts ---'
-          grep -oE '<title>[^<]*</title>|<script[^>]*src="[^"]*"' index.html | head -40
-          echo '--- load-exhausted context ---'
-          grep -oE '.{300}load-exhausted.{300}' index.html | head -5
-          echo '--- ReferenceError context ---'
-          grep -oE '.{200}ReferenceError.{200}' index.html | head -5
-          echo '--- version strings ---'
-          grep -oE 'version[^<]{0,60}|1\.[0-9]+' index.html | head -40
+          cd out
+          curl -fsSL -o jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.2/jadx-1.5.2.zip
+          unzip -q jadx.zip -d jadx
+          ./jadx/bin/jadx --no-res -d decompiled mexo.apk > jadx.log 2>&1 || true
+          find decompiled -name '*.java' | grep -viE 'androidx|google|kotlin|okhttp|firebase' | head -60
+      - name: App source clues
+        run: |
+          cd out
+          grep -RInE 'loadUrl|WebView|onReceivedError|onRenderProcessGone|finish\(|System.exit|killProcess|setWebViewClient|setWebChromeClient|onPermissionRequest|allowFileAccess|mixedContent|domStorage|javaScriptEnabled' decompiled --include='*.java' | grep -viE 'androidx|google|kotlin' | head -120
+      - name: Web clues all apps
+        run: |
+          cd out
+          for f in mexo.html messenger.html; do echo "== $f"; grep -oE '<title>[^<]*</title>' $f | head -2; grep -oiE '.{120}earn.{120}' $f | head -8; grep -oE '[A-Za-z0-9_-]+\.apk' $f | sort -u | head -20; grep -oE 'https://[a-z0-9-]+\.web\.app[^" ]*' $f | sort -u | head -20; done
       - uses: actions/upload-artifact@v4
         with:
-          name: live-files
-          path: |
-            index.html
-            MEXO-VIDEO.apk
+          name: inspection
+          path: out/
