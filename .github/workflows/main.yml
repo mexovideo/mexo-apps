@@ -19,7 +19,7 @@ jobs:
           ./jadx/bin/jadx --no-res -d dec-mexo mexo.apk >/dev/null 2>&1 || true
           ./jadx/bin/jadx --no-res -d dec-msg messenger.apk >/dev/null 2>&1 || true
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          for a in mexo.apk messenger.apk; do echo "== $a"; $AAPT dump badging $a | head -3; $AAPT dump xmltree $a AndroidManifest.xml > $a.manifest.txt; grep -iE 'APPLICATION_ID|unity|startapp|ironsource' $a.manifest.txt | head -10; done
+          for a in mexo.apk messenger.apk; do echo "== $a"; $AAPT dump badging $a | head -3; $AAPT dump xmltree --file AndroidManifest.xml $a > $a.manifest.txt; grep -iE 'APPLICATION_ID|unity|startapp|ironsource' $a.manifest.txt | head -10; done
           echo '--- helper imports ---'
           grep -rh '^import' dec-mexo/sources/com/sohraf/mexovideo/*.java | sort -u
           find dec-msg -name MainActivity.java -exec grep -H 'START_URL\|loadUrl\|package ' {} \;
