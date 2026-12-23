@@ -1,4 +1,4 @@
-name: inspect-three-apps
+name: deep-inspect
 on:
   workflow_dispatch:
   push:
@@ -7,36 +7,61 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Download sites and APKs
+      - name: Download all
         run: |
           mkdir -p out && cd out
           curl -fsSL -o mexo.html https://mexo-video.web.app/
           curl -fsSL -o mexo.apk https://mexo-video.web.app/MEXO-VIDEO.apk
-          curl -fsSL -o messenger.html https://global-voice-sohraf.web.app/ || true
-          for u in https://global-voice-sohraf.web.app/Mexo-Messenger.apk https://mexo-video.web.app/Mexo-Messenger.apk https://mexo-video.web.app/Mexo-Earn-Video.apk https://mexo-video.web.app/MEXO-EARN-VIDEO.apk https://mexo-video.web.app/earn.apk; do echo "HEAD $u"; curl -sI "$u" | head -6; done
-          ls -l; sha256sum *
-      - name: APK badging and contents
+          curl -fsSL -o messenger.html https://global-voice-sohraf.web.app/
+          curl -fsSL -o landing.html https://mexo-video.web.app/landing.html || true
+          curl -fsSL -o messenger.apk https://github.com/mexovideo/mexo-apps/releases/download/v1.6/Mexo-Messenger.apk || echo messenger-release-failed
+          ls -l; sha256sum *.apk *.html
+      - name: Badging both APKs
         run: |
           cd out
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          $AAPT dump badging mexo.apk | head -25
-          unzip -l mexo.apk
-      - name: Decompile APK
+          for a in mexo.apk messenger.apk; do echo "== $a"; $AAPT dump badging $a 2>/dev/null | head -8; $AAPT dump xmltree $a AndroidManifest.xml 2>/dev/null | grep -E 'E: (activity|service|receiver|provider|application)|android:name|android:exported|android:process' | head -60; done
+      - name: Decompile both and print app code
         run: |
           cd out
           curl -fsSL -o jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.2/jadx-1.5.2.zip
           unzip -q jadx.zip -d jadx
-          ./jadx/bin/jadx --no-res -d decompiled mexo.apk > jadx.log 2>&1 || true
-          find decompiled -name '*.java' | grep -viE 'androidx|google|kotlin|okhttp|firebase' | head -60
-      - name: App source clues
+          ./jadx/bin/jadx --no-res -d dec-mexo mexo.apk > /dev/null 2>&1 || true
+          ./jadx/bin/jadx --no-res -d dec-msg messenger.apk > /dev/null 2>&1 || true
+          echo '=== MEXO app java files ==='
+          find dec-mexo -path '*sohraf*' -name '*.java'
+          echo '=== MEXO MainActivity ==='
+          cat $(find dec-mexo -name MainActivity.java | head -1)
+          echo '=== MSG app java files ==='
+          find dec-msg -name '*.java' | grep -viE 'androidx|google|kotlin|okhttp|firebase|unity|startapp|ironsource' | head -40
+          echo '=== MSG MainActivity ==='
+          cat $(find dec-msg -name MainActivity.java | head -1) 2>/dev/null | head -250
+      - name: Earn and download metadata clues
         run: |
           cd out
-          grep -RInE 'loadUrl|WebView|onReceivedError|onRenderProcessGone|finish\(|System.exit|killProcess|setWebViewClient|setWebChromeClient|onPermissionRequest|allowFileAccess|mixedContent|domStorage|javaScriptEnabled' decompiled --include='*.java' | grep -viE 'androidx|google|kotlin' | head -120
-      - name: Web clues all apps
+          echo '--- earn contexts mexo ---'
+          grep -oiE '.{160}earn video.{160}' mexo.html | head -10
+          grep -oiE '.{120}Mexo Earn.{120}' mexo.html landing.html messenger.html | head -10
+          echo '--- registered download metadata ---'
+          grep -oE '.{200}889f5a57.{200}' mexo.html | head -3
+          grep -oE '.{160}5790101.{160}' mexo.html | head -3
+          grep -oE '.{120}download_stats265.{120}' mexo.html | head -3
+          echo '--- apk names in pages ---'
+          grep -hoE '[A-Za-z0-9_-]+\.apk' *.html | sort -u
+      - name: JS syntax check
         run: |
           cd out
-          for f in mexo.html messenger.html; do echo "== $f"; grep -oE '<title>[^<]*</title>' $f | head -2; grep -oiE '.{120}earn.{120}' $f | head -8; grep -oE '[A-Za-z0-9_-]+\.apk' $f | sort -u | head -20; grep -oE 'https://[a-z0-9-]+\.web\.app[^" ]*' $f | sort -u | head -20; done
+          python3 - <<'PY'
+          import re
+          for f in ['mexo.html','messenger.html']:
+              s=open(f,encoding='utf-8',errors='ignore').read()
+              scripts=re.findall(r'<script(?![^>]*src)[^>]*>(.*?)</script>',s,re.S)
+              print(f,'inline scripts',len(scripts),'total chars',sum(len(x) for x in scripts))
+              for i,x in enumerate(scripts):
+                  open(f'{f}.{i}.js','w').write(x)
+          PY
+          for j in *.js; do echo "check $j"; node --check "$j" && echo OK || echo SYNTAX-ERROR; done
       - uses: actions/upload-artifact@v4
         with:
-          name: inspection
+          name: deep-inspection
           path: out/
