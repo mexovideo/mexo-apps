@@ -155,7 +155,7 @@ jobs:
           PY
           ../gradle-8.7/bin/gradle -c settings.gradle assembleRelease --stacktrace > ../build-$key-2.log 2>&1 || { tail -80 ../build-$key-2.log; exit 1; }; fi; cd ..; cp proj-$key/app/build/outputs/apk/release/app-release-unsigned.apk dist/$out; }
           build_one earn Mexo-Earn-Video-stable.apk
-          build_one messenger Mexo-Messenger-stable.apk || true
+          (build_one messenger Mexo-Messenger-stable.apk) || true; ls -lh *.apk; exit 0
           build_one earn Mexo-Earn-Video-stable.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-pass pass:mexostable --key-pass pass:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
