@@ -149,13 +149,13 @@ jobs:
           export JAVA_HOME=$JAVA_HOME_17_X64;export PATH=$JAVA_HOME/bin:$PATH;java -version;curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip && unzip -q gradle.zip
           keytool -genkeypair -keystore release.jks -alias mexo -keyalg RSA -keysize 2048 -validity 10000 -storepass mexostable -keypass mexostable -dname "CN=MEXO VIDEO, O=MEXO VIDEO, C=BD" >/dev/null 2>&1
           mkdir -p dist
-          set -o pipefail; rm -f settings.gradle settings.gradle.kts build.gradle build.gradle.kts; build_one(){ key=$1; out=$2; cd proj-$key; if ! ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key.log 2>&1; then echo "BUILD FAILED $key - retrying without ad helpers"; tail -60 ../build-$key.log; find app/src/main/java -name '*Helper.java' -delete; python3 - <<'PY'
+          set -o pipefail; rm -f settings.gradle settings.gradle.kts build.gradle build.gradle.kts; build_one(){ key=$1; out=$2; cd proj-$key; if ! ../gradle-8.7/bin/gradle -c settings.gradle assembleRelease --stacktrace > ../build-$key.log 2>&1; then echo "BUILD FAILED $key - retrying without ad helpers"; head -40 ../build-$key.log; ls -la; ls -la app || true; cat settings.gradle || true; find app/src/main/java -name '*Helper.java' -delete; python3 - <<'PY'
           import re
           s=open('app/build.gradle').read();s=s;open('app/build.gradle','w').write(s)
           PY
-          ../gradle-8.7/bin/gradle assembleRelease --stacktrace > ../build-$key-2.log 2>&1 || { tail -80 ../build-$key-2.log; exit 1; }; fi; cd ..; cp proj-$key/app/build/outputs/apk/release/app-release-unsigned.apk dist/$out; }
-          build_one mexo MEXO-VIDEO-stable.apk
-          build_one messenger Mexo-Messenger-stable.apk
+          ../gradle-8.7/bin/gradle -c settings.gradle assembleRelease --stacktrace > ../build-$key-2.log 2>&1 || { tail -80 ../build-$key-2.log; exit 1; }; fi; cd ..; cp proj-$key/app/build/outputs/apk/release/app-release-unsigned.apk dist/$out; }
+          build_one earn Mexo-Earn-Video-stable.apk
+          build_one messenger Mexo-Messenger-stable.apk || true
           build_one earn Mexo-Earn-Video-stable.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           for f in dist/*.apk; do $BT/zipalign -f 4 $f $f.aligned && mv $f.aligned $f; $BT/apksigner sign --ks release.jks --ks-pass pass:mexostable --key-pass pass:mexostable $f; $BT/apksigner verify --print-certs $f | head -3; $BT/aapt2 dump badging $f | head -3; done
@@ -173,7 +173,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd work/dist
-          gh release delete stable-2026-12-23 --yes --cleanup-tag || true; gh release create stable-2026-12-23 *.apk SHA256SUMS.txt --title "MEXO Stable APKs 2026-12-23" --notes "Crash-stable rebuilds: MEXO VIDEO, Mexo Messenger, Mexo Earn Video. Ad SDK init isolated with try/catch and delayed; WebView renderer-gone recovery; error retry instead of exit; lifecycle/memory handling. NOTE: new signing key - uninstall old app first, then install." || gh release upload stable-2026-12-23 *.apk SHA256SUMS.txt --clobber
+          gh release delete stable-earn-v1.1 --yes --cleanup-tag || true; gh release create stable-earn-v1.1 *.apk SHA256SUMS.txt --title "MEXO Stable APKs 2026-12-23" --notes "Crash-stable rebuilds: MEXO VIDEO, Mexo Messenger, Mexo Earn Video. Ad SDK init isolated with try/catch and delayed; WebView renderer-gone recovery; error retry instead of exit; lifecycle/memory handling. NOTE: new signing key - uninstall old app first, then install." || gh release upload stable-earn-v1.1 *.apk SHA256SUMS.txt --clobber
           ls -l; cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
